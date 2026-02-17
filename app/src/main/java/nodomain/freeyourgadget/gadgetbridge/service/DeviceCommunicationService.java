@@ -310,7 +310,7 @@ public class DeviceCommunicationService extends Service implements SharedPrefere
     private boolean allowBluetoothIntentApi = false;
 
     // iMetrical: periodic heartbeat to ntfy.sh
-    private static final long HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes (testing; change to 15*60*1000 for prod)
+    private static final long HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
     private Timer heartbeatTimer;
     private boolean reconnectViaScan = GBPrefs.RECONNECT_SCAN_DEFAULT;
 
@@ -579,16 +579,22 @@ public class DeviceCommunicationService extends Service implements SharedPrefere
         heartbeatTimer.scheduleAtFixedRate(new TimerTask() {
             @Override
             public void run() {
-                List<GBDevice> devices = GBApplication.app().getDeviceManager().getDevices();
-                StringBuilder body = new StringBuilder();
-                for (GBDevice dev : devices) {
-                    body.append("**").append(dev.getAliasOrName()).append("** ");
-                    body.append(dev.getStateString(DeviceCommunicationService.this)).append(" ");
-                    int bat = dev.getBatteryLevel();
-                    if (bat >= 0) body.append("battery ").append(bat).append("% ");
-                    body.append("\n");
+                try {
+                    List<GBDevice> devices = GBApplication.app().getDeviceManager().getDevices();
+                    int steps = NtfyHelper.getTodaySteps();
+                    StringBuilder body = new StringBuilder();
+                    for (GBDevice dev : devices) {
+                        body.append("**").append(dev.getAliasOrName()).append("** ");
+                        body.append(dev.getStateString(DeviceCommunicationService.this)).append(" ");
+                        int bat = dev.getBatteryLevel();
+                        if (bat >= 0) body.append("battery ").append(bat).append("% ");
+                        body.append("\n");
+                    }
+                    body.append("**steps** ").append(steps);
+                    NtfyHelper.post("GB Heartbeat", body.toString().trim(), "heartbeat_selector");
+                } catch (Exception e) {
+                    LOG.warn("Heartbeat failed: {}", e.getMessage());
                 }
-                NtfyHelper.post("GB Heartbeat", body.toString().trim(), "heartbeat_selector");
             }
         }, HEARTBEAT_INTERVAL_MS, HEARTBEAT_INTERVAL_MS);
 

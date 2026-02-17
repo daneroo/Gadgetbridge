@@ -179,7 +179,8 @@ class HuaweiSyncState {
                 GB.signalActivityDataFinish(supportProvider.getDevice());
             // iMetrical: notify on sync complete
             int battery = supportProvider.getDevice().getBatteryLevel();
-            String body = "**battery** " + battery + "%";
+            int steps = NtfyHelper.getTodaySteps();
+            String body = "**battery** " + battery + "% **steps** " + steps;
             NtfyHelper.post("GB Sync", body, "zap");
         }
     }
