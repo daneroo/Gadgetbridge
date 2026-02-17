@@ -3,7 +3,7 @@
     <string name="application_name_generic">Gadgetbridge</string>
     <string name="title_activity_controlcenter_generic">Gadgetbridge</string>
     <string name="about_activity_title_generic">About Gadgetbridge</string>
-    <string name="about_description_generic">Cloudless copylefted libre replacement for closed source Android gadget apps from vendors.</string>
+    <string name="about_description_generic">Cloudless copylefted libre replacement for closed source Android gadget apps from vendors. (iMetrical Fork)</string>
     <string name="gadgetbridge_running_generic">Gadgetbridge running</string>
 
     <string name="application_name_banglejs_main">Bangle.js Gadgetbridge</string>
