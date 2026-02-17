@@ -1,3 +1,6 @@
+# iMetrical: persistent debug signing key
+.debug.keystore
+
 # Built application files
 *.apk
 *.ap_

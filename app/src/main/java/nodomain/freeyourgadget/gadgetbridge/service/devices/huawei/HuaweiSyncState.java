@@ -8,6 +8,7 @@ import java.util.List;
 
 import nodomain.freeyourgadget.gadgetbridge.model.RecordedDataTypes;
 import nodomain.freeyourgadget.gadgetbridge.util.GB;
+import nodomain.freeyourgadget.gadgetbridge.util.NtfyHelper;
 
 class HuaweiSyncState {
     private static final Logger LOG = LoggerFactory.getLogger(HuaweiSyncState.class);
@@ -176,6 +177,10 @@ class HuaweiSyncState {
             }
             if (needSync)
                 GB.signalActivityDataFinish(supportProvider.getDevice());
+            // iMetrical: notify on sync complete
+            int battery = supportProvider.getDevice().getBatteryLevel();
+            String body = "**battery** " + battery + "%";
+            NtfyHelper.post("GB Sync", body, "zap");
         }
     }
 }

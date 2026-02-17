@@ -114,6 +114,17 @@ android {
                 keyPassword System.getProperty("nightly_key_password")
             }
         }
+        // iMetrical: use persistent debug keystore so reinstalls work across docker builds
+        // Mount keystore at project root: -v /path/.debug.keystore:/project/.debug.keystore
+        debug {
+            def ksFile = file("${rootProject.projectDir}/.debug.keystore")
+            if (ksFile.exists()) {
+                storeFile ksFile
+                storePassword "android"
+                keyAlias "androiddebugkey"
+                keyPassword "android"
+            }
+        }
     }
 
     flavorDimensions += "device_type"

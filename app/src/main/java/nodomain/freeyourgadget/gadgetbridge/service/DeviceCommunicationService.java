@@ -66,6 +66,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.Timer;
+import java.util.TimerTask;
 import java.util.UUID;
 
 import nodomain.freeyourgadget.gadgetbridge.BuildConfig;
@@ -120,6 +122,7 @@ import nodomain.freeyourgadget.gadgetbridge.service.receivers.GBAutoFetchReceive
 import nodomain.freeyourgadget.gadgetbridge.util.EmojiConverter;
 import nodomain.freeyourgadget.gadgetbridge.util.GB;
 import nodomain.freeyourgadget.gadgetbridge.util.GBPrefs;
+import nodomain.freeyourgadget.gadgetbridge.util.NtfyHelper;
 import nodomain.freeyourgadget.gadgetbridge.util.Prefs;
 import nodomain.freeyourgadget.gadgetbridge.util.language.LanguageUtils;
 import nodomain.freeyourgadget.gadgetbridge.util.language.Transliterator;
@@ -305,6 +308,10 @@ public class DeviceCommunicationService extends Service implements SharedPrefere
 
     private final int NOTIFICATIONS_CACHE_MAX = 10;  // maximum amount of notifications to cache per device while disconnected
     private boolean allowBluetoothIntentApi = false;
+
+    // iMetrical: periodic heartbeat to ntfy.sh
+    private static final long HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes (testing; change to 15*60*1000 for prod)
+    private Timer heartbeatTimer;
     private boolean reconnectViaScan = GBPrefs.RECONNECT_SCAN_DEFAULT;
 
     private final String API_LEGACY_COMMAND_BLUETOOTH_CONNECT = "nodomain.freeyourgadget.gadgetbridge.BLUETOOTH_CONNECT";
@@ -566,6 +573,25 @@ public class DeviceCommunicationService extends Service implements SharedPrefere
         }
 
         startForeground();
+
+        // iMetrical: start periodic heartbeat
+        heartbeatTimer = new Timer("ntfy-heartbeat", true);
+        heartbeatTimer.scheduleAtFixedRate(new TimerTask() {
+            @Override
+            public void run() {
+                List<GBDevice> devices = GBApplication.app().getDeviceManager().getDevices();
+                StringBuilder body = new StringBuilder();
+                for (GBDevice dev : devices) {
+                    body.append("**").append(dev.getAliasOrName()).append("** ");
+                    body.append(dev.getStateString(DeviceCommunicationService.this)).append(" ");
+                    int bat = dev.getBatteryLevel();
+                    if (bat >= 0) body.append("battery ").append(bat).append("% ");
+                    body.append("\n");
+                }
+                NtfyHelper.post("GB Heartbeat", body.toString().trim(), "heartbeat_selector");
+            }
+        }, HEARTBEAT_INTERVAL_MS, HEARTBEAT_INTERVAL_MS);
+
         if(reconnectViaScan) {
             scanAllDevices();
 
@@ -1597,6 +1623,12 @@ public class DeviceCommunicationService extends Service implements SharedPrefere
     public void onDestroy() {
         if (hasPrefs()) {
             getPrefs().getPreferences().unregisterOnSharedPreferenceChangeListener(this);
+        }
+
+        // iMetrical: stop heartbeat timer
+        if (heartbeatTimer != null) {
+            heartbeatTimer.cancel();
+            heartbeatTimer = null;
         }
 
         LOG.debug("DeviceCommunicationService is being destroyed");
